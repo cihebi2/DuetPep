@@ -1,0 +1,56 @@
+# GPU 1 训练配置 - 中型模型优化
+# 提升batch size以充分利用GPU资源
+
+# 批次大小配置
+batch_size:
+  per_device_train_batch_size: 96  # 中型模型使用略小的batch
+  per_device_eval_batch_size: 192
+  gradient_accumulation_steps: 1  # 有效批次96
+
+# 优化器配置
+optimizer:
+  learning_rate: 2.5e-4  # 根据batch size缩放
+  betas: [0.9, 0.999]
+  eps: 1.0e-8
+  weight_decay: 0.01
+
+# 学习率调度器
+lr_scheduler:
+  type: "cosine"
+  warmup_ratio: 0.1
+  min_lr_ratio: 0.1
+
+# 训练配置
+training:
+  num_epochs: 30
+  logging_steps: 50
+  eval_steps: 500
+  save_steps: 1000
+  eval_strategy: "epoch"
+  save_strategy: "epoch"
+
+  # Early stopping
+  early_stopping:
+    patience: 5
+    min_delta: 0.001
+
+  # 梯度裁剪
+  max_grad_norm: 1.0
+
+  # 数据加载
+  dataloader:
+    num_workers: 4
+    pin_memory: true
+
+# 混合精度训练
+mixed_precision:
+  enabled: true
+  dtype: "bfloat16"
+
+# 监控配置
+monitoring:
+  track_grad_norm: true
+  log_gpu_memory: true
+
+# 种子
+seed: 43  # 不同的随机种子

@@ -1,0 +1,124 @@
+# 训练超参数配置
+# 针对4x RTX 4090 (24GB VRAM) 优化
+
+# 硬件配置
+hardware:
+  num_gpus: 4
+  gpu_type: "RTX_4090"
+  per_gpu_vram: 24  # GB
+  use_distributed: true  # DDP分布式训练
+  backend: "nccl"  # NCCL后端(GPU间通信)
+
+# 批次配置(基于序列长度动态调整)
+batch_size:
+  # 序列长度 -> per_device_batch_size
+  seq_len_64: 32
+  seq_len_128: 16
+  seq_len_256: 8
+  seq_len_512: 4
+
+  # 实际使用(自动检测序列长度)
+  per_device_train_batch_size: 16  # 默认128 token
+  per_device_eval_batch_size: 32  # 评估可用更大批次
+  gradient_accumulation_steps: 8  # 有效批次=16*4*8=512
+
+  # 自动批次大小查找
+  auto_find_batch_size: false  # 自动寻找最大可用批次
+
+# 优化器配置
+optimizer:
+  type: "adamw_8bit"  # adamw_8bit / adamw / adafactor
+  learning_rate: 5.0e-4  # 基础学习率
+  weight_decay: 0.01
+  betas: [0.9, 0.95]  # Adam beta参数
+  eps: 1.0e-8
+
+  # 参数分组
+  parameter_groups:
+    - pattern: ".*bias|.*norm.*"  # 偏置和归一化层
+      weight_decay: 0.0
+      lr_multiplier: 1.0
+    - pattern: ".*distillation.*"  # 蒸馏投影层
+      weight_decay: 0.0
+      lr_multiplier: 0.1  # 较低学习率
+    - pattern: ".*embeddings.*"  # 嵌入层
+      weight_decay: 0.01
+      lr_multiplier: 0.5
+
+# 学习率调度
+lr_scheduler:
+  type: "cosine_with_warmup"  # cosine_with_warmup / linear / polynomial
+  warmup_ratio: 0.1  # 前10%步数预热
+  warmup_steps: null  # 或指定具体步数
+  num_cycles: 0.5  # cosine周期数
+  min_lr_ratio: 0.1  # 最小学习率 = min_lr_ratio * learning_rate
+
+# 训练配置
+training:
+  num_epochs: 10
+  max_steps: -1  # -1表示由epoch决定
+
+  # 混合精度训练
+  mixed_precision:
+    enabled: true
+    dtype: "bf16"  # bf16 / fp16 (RTX 4090原生支持BF16)
+
+  # 梯度相关
+  gradient_checkpointing: false  # 开启节省80%内存,但慢20-30%
+  max_grad_norm: 1.0  # 梯度裁剪
+
+  # 数据加载
+  dataloader:
+    num_workers: 8  # CPU加载线程数
+    pin_memory: true  # 固定内存加速传输
+    prefetch_factor: 2  # 预取批次数
+    persistent_workers: true  # 持久化worker进程
+
+# DeepSpeed ZeRO优化
+deepspeed:
+  enabled: true
+  config_path: "config/deepspeed_zero2.json"  # 单独的DeepSpeed配置
+  zero_optimization:
+    stage: 2  # ZeRO-2: 分片优化器状态和梯度
+    offload_optimizer: false  # CPU卸载(慢,但节省GPU内存)
+    offload_param: false
+    overlap_comm: true  # 通信与计算重叠
+    contiguous_gradients: true
+    reduce_bucket_size: 5.0e8
+    allgather_bucket_size: 5.0e8
+
+# 验证与评估
+evaluation:
+  eval_steps: null  # null表示每epoch评估
+  eval_delay: 0  # 开始评估前的epoch数
+  prediction_loss_only: false
+
+# 检查点
+checkpoint:
+  output_dir: "checkpoints"
+  save_steps: null  # null表示每epoch保存
+  save_total_limit: 3
+  load_best_model_at_end: true
+
+# 日志
+logging:
+  steps: 50
+  first_step: true
+  nan_inf_filter: true  # 过滤NaN/Inf值
+
+# 随机种子
+seed: 42
+deterministic: false  # 完全确定性(牺牲性能)
+
+# 性能监控
+profiling:
+  enabled: false  # PyTorch Profiler
+  profile_memory: true
+  with_stack: true
+  record_shapes: true
+
+# 预期性能指标
+# GPU利用率: >90%
+# 训练速度: ~15-30分钟/epoch (取决于数据集大小)
+# 内存使用: ~18-20GB/GPU (留有余量)
+# 有效批次大小: 512 (16*4*8)

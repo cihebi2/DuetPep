@@ -1,0 +1,85 @@
+# 单GPU训练配置(适用于1x RTX 4090测试)
+
+# 硬件配置
+hardware:
+  num_gpus: 1
+  gpu_type: "RTX_4090"
+  per_gpu_vram: 24  # GB
+  use_distributed: false  # 单GPU不需要分布式
+  backend: null
+
+# 批次配置(适应单GPU内存)
+batch_size:
+  # 增大批次以加速训练
+  per_device_train_batch_size: 16  # 单GPU批次大小
+  per_device_eval_batch_size: 32  # 评估可以更大
+  gradient_accumulation_steps: 4  # 有效批次=16*1*4=64
+
+# 优化器配置
+optimizer:
+  type: "adamw"  # 单GPU可以用标准AdamW
+  learning_rate: 5.0e-4  # 配合更大batch提高学习率
+  weight_decay: 0.01
+  betas: [0.9, 0.95]
+  eps: 1.0e-8
+
+# 学习率调度
+lr_scheduler:
+  type: "cosine_with_warmup"
+  warmup_ratio: 0.1
+  warmup_steps: null
+  num_cycles: 0.5
+  min_lr_ratio: 0.1
+
+# 训练配置
+training:
+  num_epochs: 20  # 完整预训练
+  max_steps: -1
+
+  # 混合精度训练
+  mixed_precision:
+    enabled: true
+    dtype: "bf16"  # RTX 4090原生支持BF16
+
+  # 梯度相关
+  gradient_checkpointing: false  # 先不开启，看内存情况
+  max_grad_norm: 1.0
+
+  # 数据加载
+  dataloader:
+    num_workers: 4  # 减少worker数量
+    pin_memory: true
+    prefetch_factor: 2
+    persistent_workers: true
+
+# DeepSpeed (单GPU不需要)
+deepspeed:
+  enabled: false
+
+# 验证与评估
+evaluation:
+  eval_steps: 500  # 每500步评估一次
+  eval_delay: 0
+  prediction_loss_only: false
+
+# 检查点
+checkpoint:
+  output_dir: "checkpoints/single_gpu_test"
+  save_steps: 1000  # 每1000步保存
+  save_total_limit: 3
+  load_best_model_at_end: true
+
+# 日志
+logging:
+  steps: 50
+  first_step: true
+  nan_inf_filter: true
+
+# 随机种子
+seed: 42
+deterministic: false
+
+# 性能监控
+profiling:
+  enabled: false
+  profile_memory: false

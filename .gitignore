@@ -1,0 +1,188 @@
+# ===================================
+# DuetPep项目 - Git忽略文件配置
+# 用途：排除大文件、临时文件、敏感信息
+# ===================================
+
+# ============ Python相关 ============
+# 字节码和缓存
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+
+# 虚拟环境
+venv/
+env/
+ENV/
+.venv/
+
+# Jupyter Notebook
+.ipynb_checkpoints/
+*.ipynb
+
+# PyCharm / VSCode / IDE
+.idea/
+.vscode/
+*.sublime-*
+*.swp
+*~
+
+# ============ 模型文件（大文件） ============
+# 模型检查点目录（5.1GB）
+checkpoints/
+*.pt
+*.pth
+*.ckpt
+*.bin
+*.safetensors
+
+# 除了README以外的模型相关文件
+models/
+!models/README.md
+
+# ============ 数据文件（大文件） ============
+# 数据目录（890MB）
+data/
+!data/.gitkeep
+!data/README.md
+!data/example.smi
+
+# 数据相关文件
+*.pkl
+*.pickle
+*.npy
+*.npz
+*.csv
+!requirements.txt
+entries.csv
+
+# 知识图谱数据
+*.jsonl
+*.json.gz
+
+# ============ 训练结果（大文件） ============
+# 训练结果目录（14GB，保留部分轻量文件）
+results/*
+!results/.gitkeep
+!results/README.md
+!results/ensemble/
+results/ensemble/*
+!results/ensemble/FINAL_REPORT.md
+!results/ensemble/xgb_metrics.txt
+!results/ensemble/README.md
+
+# 排除所有phase相关大目录
+results/phase*/
+results/task*_finetune_*/
+results/task*_freeze_*/
+
+# ============ 日志文件 ============
+logs/
+*.log
+*.out
+*.err
+
+# TensorBoard日志
+runs/
+tensorboard/
+lightning_logs/
+
+# ============ Teacher模型（巨大） ============
+# Teacher目录（70GB）
+teacher/
+!teacher/README.md
+
+# ============ 临时文件和系统文件 ============
+# Core dumps（5.8GB）
+core.*
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# Linux
+*~
+.directory
+
+# Windows
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+
+# 临时文件
+*.tmp
+*.temp
+*.bak
+*.swp
+*.swo
+
+# ============ 训练相关临时文件 ============
+# DeepSpeed
+.deepspeed/
+
+# CatBoost
+catboost_info/
+
+# Weights & Biases
+wandb/
+
+# MLflow
+mlruns/
+
+# ============ 测试和可视化输出 ============
+tests/results/
+visualization/
+visualizations/
+*.png
+*.jpg
+*.jpeg
+*.pdf
+*.svg
+
+# ============ 压缩文件 ============
+*.zip
+*.tar
+*.tar.gz
+*.tgz
+*.7z
+*.rar
+
+# ============ 数据库文件 ============
+*.db
+*.sqlite
+*.sqlite3
+
+# ============ 配置和敏感信息 ============
+# 环境变量
+.env
+.env.local
+.env.*.local
+
+# 密钥和凭证
+*.key
+*.pem
+*.crt
+*.cert
+secrets/
+credentials.json
+
+# Claude配置（权限700）
+.claude/
+
+# ============ 构建产物 ============
+build/
+dist/
+*.egg-info/
+.eggs/
+
+# ============ 文档构建 ============
+docs/_build/
+docs/.doctrees/
+
+# ============ 特殊标记文件 ============
+# 保留某些目录结构但排除内容
+!**/.gitkeep
+!**/README.md

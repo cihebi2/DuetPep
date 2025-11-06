@@ -1,0 +1,54 @@
+# 中型学生模型架构配置 (约20M参数)
+# 在小型和原始模型之间的平衡配置
+
+# 词表配置
+vocab_size: 32  # 减小到实际需要的大小(19个token + 预留)
+
+# Transformer架构 - 中等规模
+hidden_size: 384  # 中等隐藏层维度
+intermediate_size: 1536  # 4x hidden_size
+num_hidden_layers: 6  # 中等层数
+num_attention_heads: 12  # 标准注意力头数
+num_kv_heads: 3  # GQA分组查询注意力,节省75% KV缓存
+
+# Dropout
+hidden_dropout_prob: 0.1
+attention_dropout_prob: 0.1
+
+# 位置编码
+max_position_embeddings: 512
+rope_theta: 10000.0
+
+# 归一化
+layer_norm_eps: 1.0e-6
+use_rms_norm: true  # RMSNorm比LayerNorm快
+
+# 架构优化
+use_flash_attention: true
+use_gated_ffn: true  # SwiGLU门控FFN
+use_gradient_checkpointing: false
+
+# 蒸馏对齐层
+distillation_layers: [2, 4, 6]
+teacher_hidden_size: 1024
+
+# 蒸馏参数
+temperature: 4.0
+alpha_distill: 0.7
+beta_feature: 0.1
+
+# 初始化
+initializer_range: 0.02
+
+# 任务配置
+num_labels: 2
+problem_type: "single_label_classification"
+
+# 模型统计
+# 预期参数量: ~20M
+# - Embeddings: 32 * 384 = 12K
+# - Attention (6 layers): 6 * (384 * 384 * 3 + 384 * 384 / 4) = 950K
+# - FFN (6 layers): 6 * (384 * 1536 * 2 + 384 * 2) = 7.1M
+# - LayerNorm (12个): 12 * 384 * 2 = 9K
+# - MLM头: 384 * 384 + 384 * 32 = 160K
+# 总计: ~8.2M (优化后的实际大小)

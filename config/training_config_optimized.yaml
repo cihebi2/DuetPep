@@ -1,0 +1,56 @@
+# 优化的训练配置
+# 基于第一次训练的教训进行调整
+
+# 批次大小配置
+batch_size:
+  per_device_train_batch_size: 32  # 增大批次，小模型可以处理
+  per_device_eval_batch_size: 64
+  gradient_accumulation_steps: 2  # 有效批次64
+
+# 优化器配置
+optimizer:
+  learning_rate: 2.0e-4  # 降低学习率
+  betas: [0.9, 0.999]
+  eps: 1.0e-8
+  weight_decay: 0.01  # 标准权重衰减
+
+# 学习率调度器
+lr_scheduler:
+  type: "cosine"
+  warmup_ratio: 0.1  # 10%的warmup步数
+  min_lr_ratio: 0.1  # 最低学习率为初始的10%
+
+# 训练配置
+training:
+  num_epochs: 30  # 增加epochs，配合early stopping
+  logging_steps: 50
+  eval_steps: 500
+  save_steps: 1000
+  eval_strategy: "epoch"
+  save_strategy: "epoch"
+
+  # Early stopping
+  early_stopping:
+    patience: 5  # 5个epochs无改善则停止
+    min_delta: 0.001  # 最小改善阈值
+
+  # 梯度裁剪
+  max_grad_norm: 1.0
+
+  # 数据加载
+  dataloader:
+    num_workers: 4
+    pin_memory: true
+
+# 混合精度训练
+mixed_precision:
+  enabled: true
+  dtype: "bfloat16"
+
+# 监控配置
+monitoring:
+  track_grad_norm: true
+  log_gpu_memory: true
+
+# 种子
+seed: 42

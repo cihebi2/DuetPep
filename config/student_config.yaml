@@ -1,0 +1,50 @@
+# 学生模型架构配置
+# 针对SMI-TED(289M)蒸馏优化的42M参数学生模型
+
+# 词表配置
+vocab_size: 600  # 扩展支持ncAA的SMILES词表
+
+# Transformer架构
+hidden_size: 768  # 匹配SMI-TED便于特征对齐
+intermediate_size: 3072  # 4x hidden_size
+num_hidden_layers: 8  # 平衡性能与效率
+num_attention_heads: 12  # 标准多头配置
+num_kv_heads: 4  # GQA分组查询注意力,节省75% KV缓存
+
+# Dropout
+hidden_dropout_prob: 0.1
+attention_dropout_prob: 0.1
+
+# 位置编码
+max_position_embeddings: 512  # 支持长肽链
+rope_theta: 10000.0  # RoPE旋转位置编码参数
+
+# 归一化
+layer_norm_eps: 1.0e-6
+use_rms_norm: true  # RMSNorm比LayerNorm快15-20%
+
+# 架构优化
+use_flash_attention: true  # Flash Attention 2加速
+use_gated_ffn: true  # SwiGLU门控FFN
+use_gradient_checkpointing: false  # 可选,节省内存但慢20-30%
+
+# 蒸馏对齐层
+distillation_layers: [2, 4, 6, 8]  # 在这些层进行特征对齐
+teacher_hidden_size: 1024  # SMI-TED的隐藏层维度
+
+# 蒸馏参数
+temperature: 4.0  # 初始温度
+alpha_distill: 0.7  # 蒸馏损失权重(vs硬标签)
+beta_feature: 0.1  # 特征对齐损失权重
+
+# 初始化
+initializer_range: 0.02  # 正态分布初始化标准差
+
+# 任务配置
+num_labels: 2  # CPP二分类(可调整为多标签)
+problem_type: "single_label_classification"
+
+# 模型统计(自动计算)
+# 预期参数量: ~42M
+# 预期内存(BF16): ~84MB (仅参数)
+# 预期推理速度: 4-5x SMI-TED

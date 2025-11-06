@@ -1,0 +1,115 @@
+# 知识蒸馏策略配置
+# 基于SMI-TED教师模型的渐进式蒸馏
+
+# 教师模型配置
+teacher:
+  model_name: "ibm/materials.smi-ted"  # SMI-TED-289M
+  hidden_size: 1024
+  features_dir: "data/smited_features"  # 预提取的SMI-TED特征目录
+  use_cached_features: true  # 使用预提取特征(大幅加速)
+  feature_layers: [6, 12, 18, 24]  # 提取这些层的特征(对应学生层2,4,6,8)
+
+# 学生模型配置
+student:
+  config_path: "config/student_config.yaml"
+  from_pretrained: null  # 或指定预训练检查点
+
+# 蒸馏损失配置
+loss:
+  # 三重损失组合
+  use_hard_labels: true  # 硬标签交叉熵
+  use_soft_labels: true  # 软标签KL散度
+  use_feature_distillation: true  # 特征层对齐
+
+  # 损失权重
+  alpha_hard: 0.3  # 硬标签权重 (1 - alpha_distill)
+  alpha_soft: 0.7  # 软标签权重 (alpha_distill)
+  beta_feature: 0.1  # 特征对齐权重
+
+  # 温度调度
+  temperature:
+    initial: 5.0  # 初始温度(高温产生软分布)
+    final: 2.0  # 最终温度
+    decay_schedule: "exponential"  # exponential / cosine / linear
+    decay_rate: 0.95  # T = max(final, initial * decay_rate^epoch)
+
+  # Alpha调度
+  alpha_schedule:
+    initial: 0.8  # 初始强调教师指导
+    final: 0.3  # 最终允许学生独立
+    decay_schedule: "exponential"
+    decay_rate: 0.95
+
+  # 特征对齐策略
+  feature_alignment:
+    method: "mse"  # mse / cosine / attention
+    pool_method: "mean"  # mean / cls / attention
+    normalize: true  # 归一化特征向量
+
+# 两阶段蒸馏策略
+stages:
+  # 阶段1: 通用蒸馏(大规模无标签数据)
+  general_distillation:
+    enabled: true
+    data_path: "data/pretrained"  # 预训练SMILES数据
+    num_epochs: 3
+    focus: "representation_learning"  # 学习通用肽链表示
+    use_unlabeled: true
+
+  # 阶段2: 任务特定蒸馏(CPP预测)
+  task_specific_distillation:
+    enabled: true
+    data_path: "data/further_training"  # CPP标注数据
+    num_epochs: 10
+    focus: "task_performance"  # 优化任务性能
+    curriculum_learning:
+      enabled: true  # 课程学习
+      stages:
+        - name: "canonical_aa"
+          epochs: [0, 3]
+          data_filter: "canonical_only"
+        - name: "common_ncaa"
+          epochs: [3, 6]
+          data_filter: "include_common_ncaa"
+        - name: "complex_ncaa"
+          epochs: [6, 10]
+          data_filter: "all_ncaa"
+
+# 正则化
+regularization:
+  weight_decay: 0.01
+  dropout: 0.1
+  label_smoothing: 0.1  # 标签平滑防止过拟合
+  gradient_clip_norm: 1.0
+
+# 早停
+early_stopping:
+  enabled: true
+  patience: 5
+  metric: "val_mcc"  # 监控MCC指标
+  mode: "max"  # 最大化MCC
+
+# 检查点保存
+checkpointing:
+  save_strategy: "epoch"  # epoch / steps
+  save_total_limit: 3  # 只保留最好的3个检查点
+  save_best_only: true
+  metric_for_best_model: "val_mcc"
+
+# 日志
+logging:
+  log_level: "info"
+  log_steps: 50
+  wandb:
+    enabled: false  # Weights & Biases集成
+    project: "peptide-distillation"
+    entity: null
+  tensorboard:
+    enabled: true
+    log_dir: "runs"
+
+# 评估
+evaluation:
+  strategy: "epoch"  # epoch / steps
+  metrics: ["accuracy", "mcc", "auroc", "aupr", "f1"]
+  save_predictions: true
